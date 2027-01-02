@@ -117,7 +117,11 @@ select option{background:var(--raise)}
 #time::-webkit-calendar-picker-indicator,#end::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer}
 .row select{appearance:none;-webkit-appearance:none}
 .row input,.row select{cursor:pointer}
-#due{flex:1;padding:10px 0}
+#due,#until{flex:1;min-width:0;padding:10px 0;white-space:nowrap}
+#dueRow{gap:10px;font-size:.93rem}
+#arrow{color:var(--muted)}
+#dp .ask{margin:0 0 8px;color:var(--accent);font-size:.83rem;font-weight:700;text-align:center}
+.day.mid{background:#7cf2c422}
 #dp{border-top:1px solid var(--line);padding:10px 0;max-width:340px;margin:auto}
 #dp .nav{padding:0 0 8px;gap:6px}
 #dp select{background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:6px 10px;appearance:auto;-webkit-appearance:auto;flex:1;min-width:0}
@@ -154,6 +158,17 @@ select option{background:var(--raise)}
 .event.plan{background:#5b4a8a}
 .event.plan.past{background:#262c3b;color:var(--muted)}
 .event svg{width:18px;height:18px}
+.by button:first-child{margin-right:auto}
+@media (prefers-reduced-motion:no-preference){
+.circle.pop{animation:pop .6s ease-out}
+@keyframes pop{0%{transform:scale(.6)}45%{transform:scale(1.5);box-shadow:0 0 0 6px #7cf2c455}100%{transform:scale(1);box-shadow:0 0 0 18px #7cf2c400}}
+}
+.week.none{margin-top:-6px;color:var(--muted);font-size:.85rem;font-weight:500}
+.day{touch-action:manipulation}
+html{overflow-anchor:none}
+.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:3;box-shadow:0 0 0 8px var(--bg)}
+#schedule .by{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--tabs,48px) + 4px);z-index:1;background:var(--bg);padding:8px 0}
+#menu{z-index:5}
 </style>
 </head>
 <body>
@@ -202,12 +217,12 @@ select option{background:var(--raise)}
   </div>
   <div id="subs"></div>
   <div class="group">
-  <div class="row" id="dueRow"><button class="edit" data-for="due" aria-label="Change date"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16"/></svg></button><button id="due" aria-label="Date" aria-expanded="false"></button><button class="clear" data-clear="due" aria-label="Remove date">−</button></div>
+  <div class="row" id="dueRow"><button class="edit" data-for="due" aria-label="Change date"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16"/></svg></button><button id="due" aria-label="Date" aria-expanded="false"></button><span id="arrow">→</span><button id="until" aria-label="End date"></button><button class="clear" data-clear="due" aria-label="Remove date">−</button></div>
   <div id="dp" hidden></div>
+  <div class="row" id="repeatRow"><button class="edit" data-for="repeat" aria-label="Change repeat"><svg viewBox="0 0 24 24"><path d="M17 3l3 3-3 3M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 0 1-3 3H4"/></svg></button><select id="repeat" aria-label="Repeat"></select><button class="clear" data-clear="repeat" aria-label="Remove repeat">−</button></div>
   <div class="row" id="timeRow"><button class="edit" data-for="time" aria-label="Change time"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5h4"/></svg></button><span class="tag" id="startTag">Starts</span><input id="time" type="time" aria-label="Time"><button class="clear" data-clear="time" aria-label="Remove time">−</button></div>
   <div class="row" id="endRow"><button class="edit" data-for="end" aria-label="Change end time"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5h4"/></svg></button><span class="tag">Ends</span><input id="end" type="time" aria-label="End time"><button class="clear" data-clear="end" aria-label="Remove end time">−</button></div>
   <div class="row" id="alertRow"><button class="edit" data-for="alert" aria-label="Change alert"><svg viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg></button><select id="alert" aria-label="Alert"><option value="-1">No alert</option><option value="0">At the time</option><option value="10">10 mins before</option><option value="60">1 hour before</option><option value="1440">1 day before</option></select><button class="clear" data-clear="alert" aria-label="Remove alert">−</button></div>
-  <div class="row" id="repeatRow"><button class="edit" data-for="repeat" aria-label="Change repeat"><svg viewBox="0 0 24 24"><path d="M17 3l3 3-3 3M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 0 1-3 3H4"/></svg></button><select id="repeat" aria-label="Repeat"></select><button class="clear" data-clear="repeat" aria-label="Remove repeat">−</button></div>
   <div class="row" id="placeRow"><button class="edit" data-for="place" aria-label="Change place"><svg viewBox="0 0 24 24"><path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/></svg></button><input id="place" placeholder="Place" aria-label="Place"><button class="clear" data-clear="place" aria-label="Remove place">−</button></div>
   </div>
   <div id="photo"></div>
@@ -245,6 +260,7 @@ function clean(t) {
     alert: [-1,0,10,60,1440].includes(t.alert) ? t.alert : 10,
     repeat: ["daily","weekly","monthly","yearly"].includes(t.repeat) ? t.repeat : "",
     day: Number(t.day) || 0,
+    until: /^\d{4}-\d\d-\d\d$/.test(t.until) && t.repeat && t.until >= t.due ? t.until : "",
     place: str(t.place),
     photo: str(t.photo).startsWith("data:image/") ? t.photo : "",
     subs: Array.isArray(t.subs) ? t.subs.map(s => ({t: str(s?.t), done: s?.done === true})) : [],
@@ -294,14 +310,26 @@ function step(r) {
 }
 // A repeating reminder moves to its next date instead of being finished.
 function toggle(r) {
-  if (r.done) { r.done = false; note(r, "Reopened"); return; }
+  if (r.done) {
+    r.done = false;
+    const i = r.log.map(x => x[0]).lastIndexOf("Completed");
+    if (i >= 0) r.log.splice(i, 1);
+    return;
+  }
   note(r, "Completed");
+  if (r.due) r.log.at(-1).push(r.due);
   if (r.repeat && r.due) {
+    const last = r.due;
     do step(r); while (r.due < today());
-    r.subs.forEach(s => s.done = false);
+    if (r.until && r.due > r.until) { r.due = last; r.done = true; }
+    else r.subs.forEach(s => s.done = false);
   } else r.done = true;
 }
 function repeatText(r) {
+  const text = patternText(r);
+  return r.until ? text + " until " + date(r.until).toLocaleDateString("en-AU", {day:"numeric", month:"short", year:"numeric"}) : text;
+}
+function patternText(r) {
   if (!r.repeat) return "";
   const d = r.due ? date(r.due) : new Date();
   if (r.repeat === "daily") return "Every day";
@@ -326,7 +354,11 @@ const isEvent = r => r.type === "event";
 function nextDate(r) {
   if (!isEvent(r) || !r.repeat || !r.due) return r.due;
   const c = {due:r.due, repeat:r.repeat, day:r.day};
-  for (let i = 0; i < 20000 && c.due < today(); i++) step(c);
+  for (let i = 0; i < 20000 && c.due < today(); i++) {
+    const last = c.due;
+    step(c);
+    if (r.until && c.due > r.until) return last;
+  }
   return c.due;
 }
 const times = r => r.time && r.end ? r.time + " – " + r.end : r.time || (r.end ? "Ends " + r.end : "");
@@ -335,8 +367,31 @@ function eventCard(id, r, on = nextDate(r)) {
   const line = [on && dayText(on), times(r), repeatText(r), r.place].filter(Boolean).join(" · ");
   const main = el("div", {className:"main"}, el("button", {className:"open", textContent:r.text, onclick:() => openSheet(id)}),
     el("span", {className:"meta", textContent:line}));
-  r.subs.forEach(x => main.append(subButton(x, () => { x.done = !x.done; note(r, "Modified"); persist(); render(); })));
+  r.subs.forEach(x => main.append(subButton(x, () => { x.done = !x.done; persist(); render(); })));
   return el("div", {className:"card ev"}, eventIcon(), main);
+}
+
+// A repeating reminder stays crossed off for the rest of the day it was ticked.
+function doneToday(r) {
+  const last = r.log.filter(x => x[0] === "Completed").at(-1);
+  return !isEvent(r) && r.repeat && !r.done && last?.[2] && last[2] < r.due && iso(new Date(last[1])) === today() ? last : null;
+}
+function unTick(r, entry) {
+  r.due = entry[2];
+  r.log.splice(r.log.indexOf(entry), 1);
+}
+function tick(id, r, button) {
+  const old = structuredClone(r), entry = doneToday(r);
+  if (entry) unTick(r, entry); else toggle(r);
+  persist();
+  if (entry || old.done) { render(); toast("Reopened", () => { items.set(id, old); persist(); render(); }); return; }
+  // Saved already; hold the card for a moment so the tick can be seen.
+  button.disabled = true;
+  button.firstChild.classList.add("on", "pop");
+  button.closest(".card, .event")?.classList.add("done");
+  navigator.vibrate?.(35);
+  setTimeout(render, 800);
+  toast(r.done ? "🎉 Done!" : "🎉 Done! Next: " + dayText(r.due), () => { items.set(id, old); persist(); render(); });
 }
 
 // ---- main screen ----
@@ -346,19 +401,19 @@ function card(id, r) {
   if (isEvent(r)) return eventCard(id, r);
   const main = el("div", {className:"main"},
     el("button", {className:"open", textContent:r.text, onclick:() => openSheet(id)}));
-  const line = summary(r);
+  const ticked = doneToday(r), crossed = r.done || !!ticked;
+  const line = ticked ? "✓ Done today · Next: " + dayText(r.due) : summary(r);
   if (line) main.append(el("span", {className:"meta", textContent:line}));
   const days = daysOld(r.created);
   const title = main.firstChild, row = el("div", {className:"line1"});
   title.replaceWith(row);
-  row.append(title, el("span", {className:"since", textContent:days ? days + "d" : "New", title:ageText(r.created)}));
-  r.subs.forEach(s => main.append(subButton(s, () => { s.done = !s.done; note(r, "Modified"); persist(); render(); })));
-  const check = el("button", {className:"lead", ariaLabel:(r.done ? "Reopen " : "Complete ") + r.text, onclick:() => {
-    const old = structuredClone(r);
-    toggle(r); persist(); render();
-    toast(r.done ? "Completed" : old.done ? "Reopened" : "Completed. Next: " + dayText(r.due), () => { items.set(id, old); persist(); render(); });
-  }}, el("span", {className:"circle" + (r.done ? " on" : "")}));
-  return el("div", {className:"card" + (r.done ? " done" : "")}, check, main);
+  row.append(title);
+  // Repeating reminders only show "New", on the day they're made.
+  if (!r.repeat || !days) row.append(el("span", {className:"since", textContent:days ? days + "d" : "New", title:ageText(r.created)}));
+  r.subs.forEach(s => main.append(subButton(s, () => { s.done = !s.done; persist(); render(); })));
+  const check = el("button", {className:"lead", ariaLabel:(crossed ? "Reopen " : "Complete ") + r.text, onclick:() => tick(id, r, check)},
+    el("span", {className:"circle" + (crossed ? " on" : "")}));
+  return el("div", {className:"card" + (crossed ? " done" : "")}, check, main);
 }
 
 // The three starter reminders join your list once. Deleting one keeps it deleted.
@@ -383,13 +438,15 @@ function render() {
     .sort(([,a], [,b]) => (a.due || "9999").localeCompare(b.due || "9999") || a.time.localeCompare(b.time) || a.created - b.created);
   const events = view === "events";
   const inTab = all.filter(([,r]) => isEvent(r) === events);
-  const past = ([,r]) => events ? !r.repeat && r.due < today() : r.done;
+  const past = ([,r]) => events ? nextDate(r) < today() : r.done;
   const open = inTab.filter(x => !past(x)), done = inTab.filter(past);
   if (events) { open.sort(([,a], [,b]) => nextDate(a).localeCompare(nextDate(b)) || a.time.localeCompare(b.time)); done.reverse(); }
   $("#heading").textContent = {cal:"Calendar", sched:"Schedule", events:"Events"}[view] || "Reminders";
   $("#new").lastChild.textContent = events ? "Add event" : "Add reminder";
   $("#doneHead").firstChild.textContent = events ? "Past " : "Completed ";
-  $("#list").replaceChildren(...open.map(([id, r]) => card(id, r)));
+  const recurring = events ? [] : open.filter(([,r]) => r.repeat);
+  $("#list").replaceChildren(...open.filter(x => !recurring.includes(x)).map(([id, r]) => card(id, r)));
+  if (recurring.length) $("#list").append(el("p", {className:"section", textContent:"Recurring"}), ...recurring.map(([id, r]) => card(id, r)));
   if (!open.length) $("#list").append(el("p", {className:"empty", textContent:(q ? "No matching " : "No ") + (events ? "events" : "reminders") + (q ? "." : " yet.")}));
   $("#doneHead").hidden = !done.length;
   $("#done").hidden = !done.length || $("#doneHead").ariaExpanded !== "true";
@@ -417,7 +474,7 @@ try { view = localStorage.getItem("view") || "list"; } catch {}
 function occurrences(r, from, to) {
   if (!r.due) return [];
   const c = {due:r.due, repeat:r.repeat, day:r.day}, out = [];
-  for (let i = 0; i < 20000 && c.due <= to; i++) {
+  for (let i = 0; i < 20000 && c.due <= to && !(r.until && c.due > r.until); i++) {
     if (c.due >= from) out.push(c.due);
     if (!r.repeat || r.done) break;
     step(c);
@@ -442,6 +499,11 @@ function drawCalendar(all) {
   const byDay = new Map(days.map(k => [k, []]));
   all.forEach(([id, r]) => occurrences(r, days[0], days.at(-1)).forEach(k => byDay.get(k)?.push([id, r])));
 
+  all.forEach(([id, r]) => {
+    if (!r.repeat || isEvent(r)) return;
+    new Set(r.log.filter(x => x[0] === "Completed" && x[2] && x[2] < r.due).map(x => x[2])).forEach(k => byDay.get(k)?.push([id, r]));
+  });
+
   const nav = el("div", {className:"nav"},
     el("h2", {textContent:first.toLocaleDateString("en-AU", {month:"long", year:"numeric"})}),
     el("button", {textContent:"Today", onclick:() => { picked = today(); month = picked.slice(0, 7); render(); }}),
@@ -464,16 +526,18 @@ function drawCalendar(all) {
   const cards = chosen.map(([id, r]) => {
     if (isEvent(r)) return eventCard(id, r, picked);
     if (r.due === picked) return card(id, r);
+    if (r.repeat && picked < r.due && r.log.some(x => x[0] === "Completed" && x[2] === picked))
+      return el("div", {className:"card done"}, el("span", {className:"lead"}, el("span", {className:"circle on"})),
+        el("div", {className:"main"}, el("button", {className:"open", textContent:r.text, onclick:() => openSheet(id)}),
+          el("span", {className:"meta", textContent:"Completed"})));
     // A later repeat: open it, but only the next one can be ticked.
     return el("div", {className:"card"}, el("span", {className:"lead", textContent:"↻"}),
       el("div", {className:"main"}, el("button", {className:"open", textContent:r.text, onclick:() => openSheet(id)}),
         el("span", {className:"meta", textContent:[r.time, repeatText(r)].filter(Boolean).join(" · ")})));
   });
-  const undated = all.filter(([,r]) => !r.due && !r.done).length;
   $("#calendar").replaceChildren(el("div", {className:"month"}, nav, grid),
     el("p", {className:"section", textContent:date(picked).toLocaleDateString("en-AU", {weekday:"long", day:"numeric", month:"long"})}),
-    ...(cards.length ? cards : [el("p", {className:"empty", textContent:"Nothing on this day."})]),
-    ...(undated ? [el("p", {className:"hint", textContent:undated + (undated === 1 ? " reminder has" : " reminders have") + " no date. See the Reminders tab."})] : []));
+    ...(cards.length ? cards : [el("p", {className:"empty", textContent:"Nothing on this day."})]));
 }
 // An agenda of dated reminders: recent and overdue ones, then the next 60 days.
 let groupBy = "month";
@@ -486,14 +550,34 @@ function weekLabel(k) {
   const year = sunday.getFullYear();
   return "Week " + (Math.round((start - monday(year + "-01-01")) / (7 * DAY)) + 1) + ", " + year;
 }
+// The schedule has no ends: more is added as you scroll towards either one.
+let daysBack = 365, daysAhead = 365, growing = false;
+addEventListener("scroll", () => {
+  if (view !== "sched" || growing || $("#sheet").open) return;
+  const page = document.documentElement;
+  const atTop = scrollY < 400, atEnd = scrollY + innerHeight > page.scrollHeight - 600;
+  if (!atTop && !atEnd) return;
+  growing = true;
+  const y = scrollY, height = page.scrollHeight;
+  if (atTop) daysBack += 365; else daysAhead += 365;
+  render();
+  // Things added above would push the view down, so stay where you were.
+  if (atTop) scrollTo(0, y + page.scrollHeight - height);
+  requestAnimationFrame(() => growing = false);
+}, {passive:true});
 function drawSchedule(all) {
   const offset = n => { const d = date(today()); d.setDate(d.getDate() + n); return iso(d); };
-  const recent = offset(-30), end = offset(60);
+  const end = all.reduce((latest, [,r]) => !r.repeat && r.due > latest ? r.due : latest, offset(daysAhead));
   const days = new Map([[today(), []]]);
+  const add = (k, id, r, done) => days.set(k, [...(days.get(k) || []), {id, r, done}]);
   all.forEach(([id, r]) => {
-    if (!r.due || (r.done && r.due < recent)) return;
-    const dates = occurrences(r, isEvent(r) ? recent : r.due, end > r.due ? end : r.due);
-    dates.forEach(k => days.set(k, [...(days.get(k) || []), [id, r]]));
+    const completions = r.log.filter(x => x[0] === "Completed");
+    const doneOn = x => x[2] || iso(new Date(x[1]));
+    // Completed without a date: list it on the day it was ticked off.
+    if (!r.due) { if (r.done) add(completions.length ? doneOn(completions.at(-1)) : iso(new Date(r.created)), id, r, true); return; }
+    // A repeating reminder moves forward when ticked, so its past comes from its history.
+    if (r.repeat && !isEvent(r)) new Set(completions.map(doneOn)).forEach(k => { if (k < r.due) add(k, id, r, true); });
+    occurrences(r, r.due, end > r.due ? end : r.due).forEach(k => add(k, id, r, r.done));
   });
   const fmt = (d, opts) => d.toLocaleDateString("en-AU", opts);
   let lastHead = "";
@@ -502,21 +586,32 @@ function drawSchedule(all) {
     try { localStorage.setItem("group", value); } catch {}
     render();
   }});
-  const out = [el("div", {className:"by"}, "Group by", by("month", "Month"), by("week", "Week"))];
-  [...days.keys()].sort().forEach(k => {
-    const head = groupBy === "week" ? weekLabel(k) : fmt(date(k), {month:"long", year:"numeric"});
-    if (head !== lastHead) out.push(el("p", {className:"week", textContent:lastHead = head}));
-    const events = days.get(k).sort(([,a], [,b]) => a.done - b.done || a.time.localeCompare(b.time)).map(([id, r]) => {
-      const current = r.due === k;
+  const toToday = el("button", {textContent:"Today", onclick:showToday});
+  const out = [el("div", {className:"by"}, toToday, "Group by", by("month", "Month"), by("week", "Week"))];
+  const headOf = k => groupBy === "week" ? weekLabel(k) : fmt(date(k), {month:"long", year:"numeric"});
+  // Walk every day in range, so a month or week with nothing in it still gets a heading.
+  const keys = [offset(-daysBack), end, ...days.keys()].sort();
+  const heads = new Map();
+  for (const d = date(keys[0]); iso(d) <= keys.at(-1); d.setDate(d.getDate() + 1)) {
+    const k = iso(d), head = headOf(k);
+    if (!heads.has(head)) heads.set(head, []);
+    if (days.has(k)) heads.get(head).push(k);
+  }
+  for (const [head, filled] of heads) {
+    out.push(el("p", {className:"week", textContent:head}));
+    if (!filled.length) out.push(el("p", {className:"week none", textContent:"Nothing scheduled"}));
+  filled.forEach(k => {
+    const events = days.get(k).sort((a, b) => a.done - b.done || a.r.time.localeCompare(b.r.time)).map(({id, r, done}) => {
+      const current = r.due === k || !r.due;
       const line = [times(r), r.place].filter(Boolean).join(" · ");
       const text = el("div", {className:"main"}, el("button", {className:"open", textContent:r.text, onclick:() => openSheet(id)}));
       if (line) text.append(el("span", {className:"meta", textContent:line}));
       // Only the next date of a repeating reminder can be ticked.
       const mark = isEvent(r) ? eventIcon()
         : current
-        ? el("button", {ariaLabel:(r.done ? "Reopen " : "Complete ") + r.text, onclick:() => { toggle(r); persist(); render(); }}, el("span", {className:"circle" + (r.done ? " on" : "")}))
-        : el("span", {textContent:"↻"});
-      const event = el("div", {className:"event" + (isEvent(r) ? " plan" + (k < today() ? " past" : "") : r.repeat ? " repeats" : "") + (r.done ? " done" : "") + (r.photo ? " photo" : "")}, mark, text);
+        ? el("button", {ariaLabel:(r.done ? "Reopen " : "Complete ") + r.text, onclick:e => tick(id, r, e.currentTarget)}, el("span", {className:"circle" + (r.done ? " on" : "")}))
+        : el("span", done ? {className:"circle on", title:"Completed"} : {textContent:"↻"});
+      const event = el("div", {className:"event" + (isEvent(r) ? " plan" + (k < today() ? " past" : "") : r.repeat ? " repeats" : "") + (done ? " done" : "") + (r.photo ? " photo" : "")}, mark, text);
       if (r.photo) event.style.backgroundImage = 'linear-gradient(#0000 30%, #000c), url("' + r.photo.replace(/["\\\n]/g, "") + '")';
       return event;
     });
@@ -524,19 +619,21 @@ function drawSchedule(all) {
       el("div", {className:"when"}, fmt(date(k), {weekday:"short"}), el("b", {textContent:date(k).getDate()})),
       el("div", {className:"events"}, ...(events.length ? events : [el("span", {className:"free", textContent:"Nothing today."})]))));
   });
-  const undated = all.filter(([,r]) => !r.due && !r.done).length;
-  if (undated) out.push(el("p", {className:"hint", textContent:undated + (undated === 1 ? " reminder has" : " reminders have") + " no date. See the Reminders tab."}));
+  }
   $("#schedule").replaceChildren(...out);
 }
+document.documentElement.style.setProperty("--tabs", $(".tabs").offsetHeight + "px");
+const showToday = () => $("#schedule .agenda.now")?.scrollIntoView({block:"center"});
 function setView(v) {
   view = v;
   try { localStorage.setItem("view", v); } catch {}
   render();
+  if (v !== "sched") scrollTo(0, 0);
 }
 $("#asList").onclick = () => setView("list");
 $("#asEvents").onclick = () => setView("events");
 $("#asCal").onclick = () => setView("cal");
-$("#asSched").onclick = () => { setView("sched"); $("#schedule .agenda.now")?.scrollIntoView({block:"center"}); };
+$("#asSched").onclick = () => { setView("sched"); showToday(); };
 
 // ---- the detail panel ----
 const snapshot = () => JSON.stringify(draft);
@@ -592,7 +689,7 @@ function drawSheet() {
   $("#del").textContent = ev ? "Delete event" : "Delete reminder";
   const d = r.due ? date(r.due) : new Date();
   const options = {"":"Don't repeat", daily:"Every day", weekly:"Every week", monthly:"Every month", yearly:"Every year"};
-  if (r.repeat) options[r.repeat] = repeatText(r);
+  if (r.repeat) options[r.repeat] = patternText(r);
   $("#repeat").replaceChildren(...Object.entries(options).map(([value, textContent]) => el("option", {value, textContent})));
   $("#repeat").value = r.repeat;
   // Only what has been set is listed. The Date button reveals the rest.
@@ -600,6 +697,13 @@ function drawSheet() {
   for (const k in show) $("#" + k + "Row").hidden = !show[k] || removed.has(k);
   $("#due").textContent = r.due ? date(r.due).toLocaleDateString("en-AU", {weekday:"short", day:"numeric", month:"short", year:"numeric"}) : "Date";
   if ($("#dueRow").hidden) openDates(false);
+  if (!r.repeat || (r.until && r.until < r.due)) r.until = "";
+  $("#arrow").hidden = $("#until").hidden = !r.until;
+  const short = (k, opts = {}) => date(k).toLocaleDateString("en-AU", {day:"numeric", month:"short", year:"numeric", ...opts});
+  if (r.until) $("#due").textContent = short(r.due);
+  $("#until").textContent = r.until ? short(r.until) : "";
+  // The minus takes off the end date first, then the date itself.
+  $('[data-clear="due"]').hidden = ev && !r.until;
   $(".group").hidden = !$(".group .row:not([hidden])");
   $("#subs").replaceChildren(...r.subs.map((s, i) => el("div", {className:"line"},
     el("button", {className:"circle" + (s.done ? " on" : ""), ariaLabel:"Tick item", onclick:() => { s.done = !s.done; drawSheet(); }}),
@@ -612,14 +716,19 @@ function drawSheet() {
   $("#del").hidden = !editing;
   $("#log").replaceChildren();
   if (editing) {
+    // A one-off reminder shows Completed only while it is still ticked.
+    const lastDone = r.log.filter(x => x[0] === "Completed").at(-1);
     const entries = new Map();
-    [...r.log].sort((x, y) => y[1] - x[1]).forEach(([what, t]) => {
+    [...r.log].filter(x => x[0] !== "Reopened" && x[0] !== "Modified" && (x[0] !== "Completed" || (r.repeat ? !!x[2] : r.done && x === lastDone))).sort((x, y) => y[1] - x[1]).forEach(([action, t, forDate]) => {
       const when = stamp(t);
-      // Only the latest Modified is listed. Newest comes first, so the first one wins.
-      const key = what === "Modified" ? what : what + "|" + when;
+      // A repeating reminder says which date each completion was for.
+      const what = action === "Completed" && r.repeat && forDate
+        ? "Completed for " + date(forDate).toLocaleDateString("en-AU", {weekday:"short", day:"numeric", month:"short"})
+        : action;
+      const key = what + "|" + when;
       if (!entries.has(key)) entries.set(key, [what, when]);
     });
-    $("#log").append(el("h2", {textContent:"History"}), el("p", {className:"age", textContent:ageText(r.created)}),
+    $("#log").append(el("h2", {textContent:"History"}),
       ...[...entries.values()].map(([what, when]) => el("div", {}, el("span", {textContent:what}), el("span", {textContent:when}))));
   }
 }
@@ -635,8 +744,6 @@ function commit() {
     if (!draft.text && draft.subs.length) draft.text = "Checklist";
     if (draft.text) {
       const id = editing || newId(), old = items.get(id);
-      const fields = r => JSON.stringify([r.type, r.end, r.text, r.due, r.time, r.alert, r.repeat, r.place, r.photo, r.subs]);
-      if (old && fields(old) !== fields(draft)) note(draft, "Modified");
       if (!old) draft.log = [["Created", draft.created = Date.now()]];
       items.set(id, draft);
       if (!persist()) { if (old) items.set(id, old); else items.delete(id); $("#note").textContent = "Couldn't save. Try removing the photo."; return false; }
@@ -679,12 +786,13 @@ $("#repeat").onchange = e => {
   if (draft.repeat && !draft.due) $("#due").value = draft.due = today();
   drawSheet();
 };
-let dpMonth = today().slice(0, 7);
-function openDates(open) {
+let dpMonth = today().slice(0, 7), pickingEnd = false;
+function openDates(open, forEnd = false) {
+  pickingEnd = forEnd;
   $("#dp").hidden = !open;
   $("#due").ariaExpanded = String(open);
   if (!open) return;
-  dpMonth = (draft.due || today()).slice(0, 7);
+  dpMonth = ((forEnd && draft.until) || draft.due || today()).slice(0, 7);
   drawDates();
   $("#dp").scrollIntoView({block:"nearest"});
 }
@@ -708,27 +816,46 @@ function drawDates() {
   d.setDate(1 - (first.getDay() + 6) % 7);
   do { for (let i = 0; i < 7; i++) { days.push(iso(d)); d.setDate(d.getDate() + 1); } }
   while (iso(d).slice(0, 7) === dpMonth);
-  $("#dp").replaceChildren(nav, el("div", {className:"grid"},
+  const ask = [el("p", {className:"ask", textContent:pickingEnd ? "Tap the end date, or the same day again" : "Tap the start date"})];
+  $("#dp").replaceChildren(...ask, nav, el("div", {className:"grid"},
     ...["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(w => el("span", {className:"wd", textContent:w})),
     ...days.map(k => el("button", {
-      className:"day" + (k.slice(0, 7) !== dpMonth ? " out" : "") + (k === today() ? " now" : "") + (k === draft.due ? " sel" : ""),
+      className:"day" + (k.slice(0, 7) !== dpMonth ? " out" : "") + (k === today() ? " now" : "") + (k === draft.due || k === draft.until ? " sel" : draft.until && k > draft.due && k < draft.until ? " mid" : ""),
       textContent:date(k).getDate(),
       ariaLabel:date(k).toLocaleDateString("en-AU", {day:"numeric", month:"long", year:"numeric"}),
-      onclick:() => { autoDate = false; draft.due = k; draft.day = 0; draft.alerted = ""; openDates(false); drawSheet(); }
+      onclick:() => chooseDay(k)
     }))));
+}
+// First tap is the start, second the end. The same day twice means just that day.
+// A range on something that doesn't repeat makes it repeat daily until the end date.
+function chooseDay(k) {
+  autoDate = false;
+  if (pickingEnd && k >= draft.due) {
+    if (k > draft.due && !draft.repeat) draft.repeat = "daily";
+    draft.until = draft.repeat ? k : "";
+    openDates(false); drawSheet();
+    return;
+  }
+  draft.due = k; draft.day = 0; draft.alerted = "";
+  if (draft.until < k) draft.until = "";
+  pickingEnd = true;
+  drawSheet(); drawDates();
 }
 function pick(key) {
   if (key === "due") return openDates($("#dp").hidden);
+  if (key === "until") return openDates($("#dp").hidden || !pickingEnd, true);
   const field = $("#" + key);
   field.focus();
   try { field.showPicker?.(); } catch {}
 }
 document.querySelectorAll(".row .edit").forEach(b => b.onclick = () => pick(b.dataset.for));
-for (const k of ["due", "time", "end"]) $("#" + k).onclick = () => pick(k);
+for (const k of ["due", "time", "end", "until"]) $("#" + k).onclick = () => pick(k);
 // Removing the date also removes the time, alert and repeat that depend on it.
 document.querySelectorAll("[data-clear]").forEach(b => b.onclick = () => {
   const k = b.dataset.clear;
-  if (k === "due") {
+  if (k === "due" && draft.until) {
+    draft.until = ""; openDates(false);
+  } else if (k === "due") {
     draft.due = draft.time = draft.repeat = draft.alerted = $("#due").value = $("#time").value = "";
     draft.alert = 10; $("#alert").value = 10; showWhen = false; openDates(false);
   } else {
@@ -833,8 +960,11 @@ async function checkAlerts() {
   }
 }
 
+// Reopening the app on a new day refreshes what counts as "today".
+document.addEventListener("visibilitychange", () => { if (!document.hidden && !draft) render(); });
 addEventListener("storage", e => { if (e.key === KEY) load(); });
 load();
+if (view === "sched") showToday();
 checkAlerts();
 setInterval(checkAlerts, 30000);
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js");
