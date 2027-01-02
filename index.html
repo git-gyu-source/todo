@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#0b0d12">
-<title>Reminder</title>
+<title>Reminders</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
 <style>
@@ -165,15 +165,87 @@ select option{background:var(--raise)}
 }
 .week.none{margin-top:-6px;color:var(--muted);font-size:.85rem;font-weight:500}
 .day{touch-action:manipulation}
-html{overflow-anchor:none}
-.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:3;box-shadow:0 0 0 8px var(--bg)}
-#schedule .by{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--tabs,48px) + 4px);z-index:1;background:var(--bg);padding:8px 0}
+html{overflow-anchor:none;scroll-padding-top:200px}
+.pinned{position:sticky;top:0;z-index:3;background:var(--bg);margin:calc(-1 * env(safe-area-inset-top,0px)) -18px 0;padding:env(safe-area-inset-top,0px) 18px 0}
+.pinned header{padding:18px 0 14px}
+.pinned .tabs{margin-bottom:0;padding:4px}
+.pinned::after{content:"";display:block;height:10px}
+#schedule .by{position:sticky;top:var(--pinned,150px);z-index:1;background:var(--bg);padding:8px 0}
 #menu{z-index:5}
+.tabs{grid-template-columns:repeat(6,auto);gap:2px}
+.tabs button{padding-inline:2px;font-size:.72rem}
+:root{--gold:#f5c451;--blue:#7fb0ff}
+.by.ylay button:first-child{margin-right:0}
+.ylay{padding:0 0 8px}
+.ygrid{display:grid;grid-template-columns:22px repeat(12,minmax(0,1fr));gap:1px;text-align:center;font-size:.6rem}
+.ygrid>*{height:18px;line-height:18px;padding:0;text-align:center;border-radius:3px;min-width:0}
+.ygrid .h{color:var(--muted);font-weight:700}
+.ygrid button{background:var(--card);position:relative}
+.ygrid button.we{background:#222838}
+.ygrid button.m{background:var(--gold);color:#231a02;font-weight:800}
+.ygrid button.sd{background:var(--blue);color:#06152e;font-weight:800}
+.ygrid button.m.sd{background:linear-gradient(135deg,var(--gold) 50%,var(--blue) 50%)}
+.ygrid button.hb{background:var(--accent);color:var(--on);font-weight:800}
+.ygrid button.plus::after{content:"";position:absolute;right:1px;top:1px;width:5px;height:5px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 1px #06231a}
+.ygrid button.now{outline:2px solid var(--fg)}
+.ygrid.bare button.now:not(.sel){outline:0}
+.ygrid.bare button.now::before{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:var(--fg)}
+.ygrid.bare button.now:is(.m,.sd,.hb)::before{background:#0d0f14}
+.ygrid button.sel{outline:2px solid var(--accent)}
+#filters{display:flex;gap:8px;margin-top:10px}
+#filters button{display:flex;align-items:center;gap:6px;padding:7px 14px;border:1px solid var(--line);border-radius:999px;font-size:.82rem;font-weight:700;color:var(--muted);opacity:.5}
+#filters button[aria-pressed="true"]{opacity:1;color:inherit;background:#ffffff14;border-color:#ffffff40}
+.in-year #filters button::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--dot)}
+#dayPanel{position:fixed;left:18px;right:18px;margin:auto;max-width:524px;bottom:calc(18px + env(safe-area-inset-bottom,0px));max-height:28vh;overflow:auto;background:#1b1f29;border:1px solid var(--line);border-radius:18px;padding:12px 16px;font-size:.88rem;box-shadow:0 16px 40px #000b}
+#dayPanel h2{margin:0 0 6px;font-size:.95rem}
+#dayPanel div{padding:2px 0;overflow-wrap:anywhere}
+.in-year main{padding-bottom:34vh}
+.months{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:8px 0 12px}
+.months button{text-align:center;padding:5px 0;border-radius:8px;font-size:.78rem;color:var(--muted);background:var(--card)}
+.months button[aria-pressed="true"]{background:var(--accent);color:var(--on);font-weight:800}
+.hscroll{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:16px}
+.hrow{display:flex;width:max-content;border-bottom:1px solid var(--line)}
+.hrow>.hname{position:sticky;left:0;z-index:1;width:108px;flex:none;background:var(--card);padding:0 8px;display:flex;align-items:center;font-size:.78rem;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;border-right:1px solid var(--line)}
+.hrow button.hname{display:block;line-height:34px}
+.hcell{width:30px;height:34px;flex:none;display:grid;place-items:center;text-align:center;font-size:.72rem;color:var(--muted)}
+.hcell.now{background:#7cf2c418;color:var(--accent);font-weight:800}
+.hdot{width:18px;height:18px;border-radius:50%;border:1.5px solid #3a4154}
+button.hcell:disabled{opacity:.35;cursor:default}
+.hadd{display:flex;gap:8px;margin:12px 0;flex-wrap:nowrap}
+.hadd input{flex:1;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.hadd button{background:var(--accent);color:var(--on);border-radius:12px;padding:0 16px;font-weight:800}
+.hadd button.del{background:var(--raise);color:#ff8f85}
+.chart{display:block;stroke:none}
+.chart text{fill:var(--muted);font-size:9px}
+#side{position:fixed;inset:0 auto 0 0;z-index:6;width:220px;background:var(--sheet);border-right:1px solid var(--line);padding:calc(24px + env(safe-area-inset-top,0px)) 12px 24px;display:flex;flex-direction:column;gap:4px;overflow:auto;transform:translateX(-100%);visibility:hidden;transition:transform .2s,visibility .2s}
+#side.open{transform:none;visibility:visible;box-shadow:16px 0 40px #000b}
+#side p{margin:0 0 12px;padding:0 12px;font-weight:800;font-size:1.2rem}
+#side button{padding:12px;border-radius:12px;color:var(--muted);font-weight:700}
+#side button[aria-pressed="true"]{background:var(--accent);color:var(--on)}
+#shade{position:fixed;inset:0;z-index:5;background:#000a}
+@media (min-width:900px){
+  #side{transform:none;visibility:visible}
+  #nav,#shade{display:none}
+  body{padding-left:220px}
+  .bar{left:calc(50% + 110px)}
+  #dayPanel,#toast{left:238px}
+}
 </style>
 </head>
 <body>
+<nav id="side" aria-label="Views">
+  <p>Reminders</p>
+  <button id="asList" aria-pressed="true">Reminders</button>
+  <button id="asCal" aria-pressed="false">Calendar</button>
+  <button id="asSched" aria-pressed="false">Schedule</button>
+  <button id="asYear" aria-pressed="false">Year</button>
+  <button id="asHabits" aria-pressed="false">Habits</button>
+</nav>
+<div id="shade" hidden></div>
 <main>
+  <div class="pinned">
   <header>
+    <button class="icon" id="nav" aria-label="Open menu" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <div class="head"><p id="date"></p><h1 id="heading">Reminders</h1></div>
     <button class="icon" id="find" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg></button>
     <button class="icon" id="more" aria-label="More options" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="3"/></svg></button>
@@ -184,9 +256,17 @@ html{overflow-anchor:none}
     </div>
   </header>
   <input id="search" type="search" placeholder="Search" aria-label="Search" hidden>
-  <div class="tabs"><button id="asList" aria-pressed="true">Reminders</button><button id="asCal" aria-pressed="false">Calendar</button><button id="asSched" aria-pressed="false">Schedule</button><button id="asEvents" aria-pressed="false">Events</button></div>
+  <div id="filters" role="group" aria-label="Show">
+    <button data-show="reminder" style="--dot:var(--blue)">Reminders</button>
+    <button data-show="event" style="--dot:var(--gold)">Events</button>
+    <button data-show="habit" style="--dot:var(--accent)">Habits</button>
+  </div>
+
+  </div>
   <div id="calendar" hidden></div>
   <div id="schedule" hidden></div>
+  <div id="year" hidden></div>
+  <div id="habits" hidden></div>
   <div id="list"></div>
   <button class="section" id="doneHead" aria-expanded="false">Completed <svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button>
   <div id="done" hidden></div>
@@ -195,6 +275,7 @@ html{overflow-anchor:none}
   <button id="new"><span class="plus"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke-width="2.4"/></svg></span>Add reminder</button>
   <button class="icon" id="mic" aria-label="Speak a reminder"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M8 21h8"/></svg></button>
 </div>
+<div id="dayPanel" hidden></div>
 <div id="toast" role="status" hidden><span></span><button hidden>Undo</button></div>
 
 <dialog id="sheet" aria-label="Reminder details">
@@ -253,6 +334,7 @@ function clean(t) {
   const created = Number(t.created) || Date.now();
   const type = t.type === "event" ? "event" : "reminder";
   return {
+    quest: t.quest === "main" || t.quest === "side" ? t.quest : type === "event" ? "side" : "main",
     type, end: /^\d\d:\d\d$/.test(t.end) ? t.end : "",
     text: str(t.text), done: type === "reminder" && t.done === true, created,
     due: /^\d{4}-\d\d-\d\d$/.test(t.due) ? t.due : "",
@@ -368,7 +450,7 @@ function eventCard(id, r, on = nextDate(r)) {
   const main = el("div", {className:"main"}, el("button", {className:"open", textContent:r.text, onclick:() => openSheet(id)}),
     el("span", {className:"meta", textContent:line}));
   r.subs.forEach(x => main.append(subButton(x, () => { x.done = !x.done; persist(); render(); })));
-  return el("div", {className:"card ev"}, eventIcon(), main);
+  return el("div", {className:"card ev q-" + r.quest}, eventIcon(), main);
 }
 
 // A repeating reminder stays crossed off for the rest of the day it was ticked.
@@ -402,7 +484,7 @@ function card(id, r) {
   const main = el("div", {className:"main"},
     el("button", {className:"open", textContent:r.text, onclick:() => openSheet(id)}));
   const ticked = doneToday(r), crossed = r.done || !!ticked;
-  const line = ticked ? "✓ Done today · Next: " + dayText(r.due) : summary(r);
+  const line = (ticked ? "✓ Done today · Next: " + dayText(r.due) : summary(r));
   if (line) main.append(el("span", {className:"meta", textContent:line}));
   const days = daysOld(r.created);
   const title = main.firstChild, row = el("div", {className:"line1"});
@@ -430,45 +512,218 @@ function addStarters() {
   if (persist()) localStorage.setItem("starters", "1");
 }
 
+// Which kinds of item are shown. Habits only appear in the Year view.
+const show = {reminder:true, event:true, habit:true};
+try { Object.assign(show, JSON.parse(localStorage.getItem("show"))); } catch {}
+function setShow(kind, on) {
+  show[kind] = on;
+  try { localStorage.setItem("show", JSON.stringify(show)); } catch {}
+}
+$("#filters").onclick = e => {
+  const kind = e.target.closest("button")?.dataset.show;
+  if (kind) { setShow(kind, !show[kind]); render(); }
+};
+
+// Filtering applies to the dated views; the Reminders list always shows everything.
+const eventsOnly = () => view !== "list" && show.event && !show.reminder;
+
 function render() {
   $("#date").textContent = new Date().toLocaleDateString("en-AU", {weekday:"long", day:"numeric", month:"long"});
   const q = $("#search").value.trim().toLowerCase();
   const all = [...items]
-    .filter(([,r]) => !q || [r.text, r.place, ...r.subs.map(s => s.t)].join(" ").toLowerCase().includes(q))
+    .filter(([,r]) => (view === "list" ? !isEvent(r) : show[r.type]) && (!q || [r.text, r.place, ...r.subs.map(s => s.t)].join(" ").toLowerCase().includes(q)))
     .sort(([,a], [,b]) => (a.due || "9999").localeCompare(b.due || "9999") || a.time.localeCompare(b.time) || a.created - b.created);
-  const events = view === "events";
-  const inTab = all.filter(([,r]) => isEvent(r) === events);
-  const past = ([,r]) => events ? nextDate(r) < today() : r.done;
-  const open = inTab.filter(x => !past(x)), done = inTab.filter(past);
-  if (events) { open.sort(([,a], [,b]) => nextDate(a).localeCompare(nextDate(b)) || a.time.localeCompare(b.time)); done.reverse(); }
-  $("#heading").textContent = {cal:"Calendar", sched:"Schedule", events:"Events"}[view] || "Reminders";
-  $("#new").lastChild.textContent = events ? "Add event" : "Add reminder";
-  $("#doneHead").firstChild.textContent = events ? "Past " : "Completed ";
-  const recurring = events ? [] : open.filter(([,r]) => r.repeat);
-  $("#list").replaceChildren(...open.filter(x => !recurring.includes(x)).map(([id, r]) => card(id, r)));
-  if (recurring.length) $("#list").append(el("p", {className:"section", textContent:"Recurring"}), ...recurring.map(([id, r]) => card(id, r)));
-  if (!open.length) $("#list").append(el("p", {className:"empty", textContent:(q ? "No matching " : "No ") + (events ? "events" : "reminders") + (q ? "." : " yet.")}));
+  const when = r => r.due || "9999";
+  const past = ([,r]) => r.done;
+  const open = all.filter(x => !past(x)).sort(([,a], [,b]) => when(a).localeCompare(when(b)) || a.time.localeCompare(b.time));
+  const done = all.filter(past);
+  const onlyEvents = eventsOnly();
+  $("#heading").textContent = {cal:"Calendar", sched:"Schedule", year:"Year", habits:"Habits"}[view] || "Reminders";
+  $("#side p").textContent = $("#heading").textContent;
+  $("#new").lastChild.textContent = onlyEvents ? "Add event" : "Add reminder";
+  $("#doneHead").firstChild.textContent = "Completed ";
+  const head = (textContent, tone = "") => el("p", {className:"section " + tone, textContent});
+  const cards = list => list.map(([id, r]) => card(id, r));
+  $("#list").replaceChildren();
+  const recurring = open.filter(([,r]) => r.repeat);
+  $("#list").append(...cards(open.filter(([,r]) => !r.repeat)));
+  if (recurring.length) $("#list").append(head("Recurring"), ...cards(recurring));
+  if (!$("#list").children.length) $("#list").append(el("p", {className:"empty", textContent:
+    q ? "No matching reminders." : "No reminders yet."}));
   $("#doneHead").hidden = !done.length;
   $("#done").hidden = !done.length || $("#doneHead").ariaExpanded !== "true";
   $("#done").replaceChildren(...done.map(([id, r]) => card(id, r)));
 
-  const cal = view === "cal", sched = view === "sched";
-  $("#asList").ariaPressed = String(!cal && !sched && !events);
-  $("#asEvents").ariaPressed = String(events);
-  $("#asCal").ariaPressed = String(cal);
-  $("#asSched").ariaPressed = String(sched);
-  $("#calendar").hidden = !cal;
-  $("#schedule").hidden = !sched;
-  $("#list").hidden = cal || sched;
-  if (cal || sched) {
-    for (const id of ["doneHead", "done"]) $("#" + id).hidden = true;
-    if (cal) drawCalendar(all); else drawSchedule(all);
+  const ids = {list:"asList", cal:"asCal", sched:"asSched", year:"asYear", habits:"asHabits"};
+  for (const [v, id] of Object.entries(ids)) $("#" + id).ariaPressed = String(view === v);
+  const listing = view === "list", tracking = view === "year" || view === "habits";
+  $("#calendar").hidden = view !== "cal";
+  $("#schedule").hidden = view !== "sched";
+  $("#year").hidden = view !== "year";
+  $("#habits").hidden = view !== "habits";
+  $("#list").hidden = !listing;
+  $("#filters").hidden = view === "list" || view === "habits";
+  for (const b of $("#filters").children) {
+    b.ariaPressed = String(show[b.dataset.show]);
+    b.hidden = b.dataset.show === "habit" && view !== "year";
   }
+  $(".bar").hidden = tracking;
+  $("#find").hidden = tracking;
+  if (tracking) $("#search").hidden = true;
+  $("#dayPanel").hidden = view !== "year";
+  document.body.classList.toggle("in-year", view === "year");
+  if (!listing) for (const id of ["doneHead", "done"]) $("#" + id).hidden = true;
+  if (view === "cal") drawCalendar(all);
+  if (view === "sched") drawSchedule(all);
+  if (view === "year") drawYear([...items]);
+  if (view === "habits") drawHabits();
+}
+
+// ---- habits ----
+const HKEY = "quest-habits", HUES = ["#ff7b7b", "#ff8fd0", "#c9a0ff", "#4fc3e8", "#6fd8a0", "#ffb572"];
+const cleanHabits = list => (Array.isArray(list) ? list : []).filter(h => h && typeof h.name === "string" && h.id).map(h => ({
+  id:String(h.id), name:h.name, color:HUES.includes(h.color) ? h.color : HUES[0],
+  days:Object.fromEntries(Object.keys(h.days || {}).filter(k => /^\d{4}-\d\d-\d\d$/.test(k)).map(k => [k, 1]))
+}));
+let habits = [], habitMonth = today().slice(0, 7), habitEdit = "", habitScroll = null;
+function loadHabits() { try { habits = cleanHabits(JSON.parse(localStorage.getItem(HKEY) || "[]")); } catch {} }
+function saveHabits() {
+  try { localStorage.setItem(HKEY, JSON.stringify(habits)); }
+  catch { toast("Couldn't save. Storage may be full."); }
+}
+loadHabits();
+function showMonth(m) { habitMonth = m; habitScroll = null; render(); }
+function drawHabits() {
+  const old = $("#habits .hscroll");
+  if (old && habitScroll !== null) habitScroll = old.scrollLeft;
+  const [year, month] = habitMonth.split("-").map(Number);
+  const count = new Date(year, month, 0).getDate();
+  const keys = Array.from({length:count}, (_, i) => habitMonth + "-" + String(i + 1).padStart(2, "0"));
+  const pad = m => String(m).padStart(2, "0");
+  const nav = el("div", {className:"nav"},
+    el("h2", {textContent:date(keys[0]).toLocaleDateString("en-AU", {month:"long", year:"numeric"})}),
+    el("button", {textContent:"‹", ariaLabel:"Previous year", onclick:() => showMonth(year - 1 + "-" + pad(month))}),
+    el("button", {textContent:"›", ariaLabel:"Next year", onclick:() => showMonth(year + 1 + "-" + pad(month))}));
+  const months = el("div", {className:"months"}, ...Array.from({length:12}, (_, i) => el("button", {
+    textContent:new Date(2000, i, 1).toLocaleDateString("en-AU", {month:"short"}).slice(0, 3),
+    ariaPressed:String(i + 1 === month), onclick:() => showMonth(year + "-" + pad(i + 1))})));
+
+  const cls = k => "hcell" + (k === today() ? " now" : "");
+  const rows = [el("div", {className:"hrow"}, el("span", {className:"hname", textContent:"Habit"}),
+    ...keys.map(k => el("span", {className:cls(k), textContent:Number(k.slice(8))})))];
+  habits.forEach(h => rows.push(el("div", {className:"hrow"},
+    el("button", {className:"hname", textContent:h.name, title:"Rename or delete", onclick:() => { habitEdit = h.id; render(); }}),
+    ...keys.map(k => {
+      const dot = el("span", {className:"hdot"});
+      if (h.days[k]) dot.style.background = dot.style.borderColor = h.color;
+      return el("button", {className:cls(k), disabled:k > today(), ariaPressed:String(!!h.days[k]),
+        ariaLabel:h.name + ", " + date(k).toLocaleDateString("en-AU", {day:"numeric", month:"long"}),
+        onclick:() => { if (h.days[k]) delete h.days[k]; else { h.days[k] = 1; navigator.vibrate?.(20); } saveHabits(); render(); }}, dot);
+    }))));
+
+  // Line chart: how many habits were done each day, up to today.
+  const top = Math.max(1, habits.length), H = 116, y = n => 16 + (H - 26) * (1 - n / top);
+  const done = keys.filter(k => k <= today()).map((k, i) => [i * 30 + 15, habits.filter(h => h.days[k]).length]);
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "chart"); svg.setAttribute("width", count * 30); svg.setAttribute("height", H);
+  svg.style.width = count * 30 + "px"; svg.style.height = H + "px";
+  svg.setAttribute("role", "img"); svg.setAttribute("aria-label", "Habits completed per day");
+  svg.innerHTML = Array.from({length:top + 1}, (_, n) => `<line x1="0" x2="${count * 30}" y1="${y(n)}" y2="${y(n)}" stroke="#ffffff14"/>`).join("") +
+    `<polyline fill="none" stroke="#7cf2c4" stroke-width="2" points="${done.map(([x, n]) => x + "," + y(n)).join(" ")}"/>` +
+    done.map(([x, n]) => `<circle cx="${x}" cy="${y(n)}" r="3" fill="#7cf2c4"/>` + (n ? `<text x="${x}" y="${y(n) - 5}" text-anchor="middle">${n}</text>` : "")).join("");
+  rows.push(el("div", {className:"hrow"}, el("span", {className:"hname", textContent:"Done per day"}), svg));
+
+  const editing = habits.find(h => h.id === habitEdit);
+  const input = el("input", {placeholder:editing ? "Habit name" : "New habit, e.g. 30 min walk", ariaLabel:"Habit name", maxLength:60, value:editing ? editing.name : ""});
+  const addHabit = () => {
+    const name = input.value.trim();
+    if (!name) return input.focus();
+    if (editing) editing.name = name;
+    else habits.push({id:newId(), name, color:HUES[habits.length % HUES.length], days:{}});
+    habitEdit = ""; saveHabits(); render();
+  };
+  input.onkeydown = e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); addHabit(); } };
+  const form = el("div", {className:"hadd"}, input, el("button", {type:"button", textContent:editing ? "Save" : "Add", onclick:addHabit}));
+  if (editing) form.append(el("button", {type:"button", className:"del", textContent:"Delete", onclick:() => {
+    const at = habits.indexOf(editing);
+    habits.splice(at, 1); habitEdit = ""; saveHabits(); render();
+    toast("Habit deleted", () => { habits.splice(at, 0, editing); saveHabits(); render(); });
+  }}));
+
+  const scroller = el("div", {className:"hscroll"}, ...rows);
+  $("#habits").replaceChildren(nav, months, scroller, form,
+    el("p", {className:"hint", textContent:habits.length ? "Tap a circle to tick a day. Tap a habit's name to rename or delete it." : "Add your first habit above, then tap a circle each day you do it."}));
+  // Open with today in view.
+  scroller.scrollLeft = habitScroll ?? (habitMonth === today().slice(0, 7) ? (Number(today().slice(8)) - 4) * 30 : 0);
+  habitScroll = scroller.scrollLeft;
+}
+
+// ---- year ----
+let yearShown = Number(today().slice(0, 4)), yearDay = today();
+let yearLayout = "weekday";
+try { if (localStorage.getItem("yearLayout") === "date") yearLayout = "date"; } catch {}
+// Everything that was done, or happened, on each day of one year.
+function diary(all, year) {
+  const days = new Map(), from = year + "-01-01", to = year + "-12-31";
+  const add = (k, quest, text) => { if (k >= from && k <= to) days.set(k, [...(days.get(k) || []), {quest, text}]); };
+  all.forEach(([, r]) => {
+    if (isEvent(r)) return occurrences(r, from, to < today() ? to : today()).forEach(k => add(k, "event", r.text));
+    const ticks = r.log.filter(x => x[0] === "Completed");
+    if (r.repeat) new Set(ticks.map(x => x[2] || iso(new Date(x[1])))).forEach(k => add(k, "reminder", r.text));
+    else if (r.done) add(ticks.length ? iso(new Date(ticks.at(-1)[1])) : r.due || iso(new Date(r.created)), "reminder", r.text);
+  });
+  habits.forEach(h => Object.keys(h.days).forEach(k => add(k, "habit", h.name)));
+  return days;
+}
+function drawYear(all) {
+  const days = diary(all, yearShown);
+  days.forEach((got, k) => {
+    const kept = got.filter(x => show[x.quest]);
+    if (kept.length) days.set(k, kept); else days.delete(k);
+  });
+  const go = by => { yearShown += by; yearDay = yearShown === Number(today().slice(0, 4)) ? today() : yearShown + "-01-01"; render(); };
+  const nav = el("div", {className:"nav"}, el("h2", {textContent:yearShown}),
+    el("button", {textContent:"‹", ariaLabel:"Previous year", onclick:() => go(-1)}),
+    el("button", {textContent:"›", ariaLabel:"Next year", onclick:() => go(1)}));
+  const months = Array.from({length:12}, (_, m) => ({first:(new Date(yearShown, m, 1).getDay() + 6) % 7, length:new Date(yearShown, m + 1, 0).getDate()}));
+  const cells = [el("span"), ...months.map((_, m) => el("span", {className:"h", textContent:new Date(2000, m, 1).toLocaleDateString("en-AU", {month:"narrow"})}))];
+  const names = ["Mo","Tu","We","Th","Fr","Sa","Su"];
+  // Rows are weekdays, so weekends line up across the months.
+  // By day, every month starts on the top row; the cells are left blank.
+  const byDate = yearLayout === "date";
+  for (let row = 0; row < (byDate ? 31 : 37); row++) {
+    cells.push(el("span", {className:"h", textContent:byDate ? row + 1 : names[row % 7]}));
+    months.forEach(({first, length}, m) => {
+      const day = byDate ? row + 1 : row - first + 1;
+      const weekday = (first + day - 1) % 7;
+      if (day < 1 || day > length) return cells.push(el("span"));
+      const k = yearShown + "-" + String(m + 1).padStart(2, "0") + "-" + String(day).padStart(2, "0");
+      const got = days.get(k) || [], has = q => got.some(x => x.quest === q);
+      const main = has("event"), side = has("reminder"), habit = has("habit");
+      cells.push(el("button", {textContent:byDate ? "" : day,
+        className:[weekday > 4 && "we", main && "m", side && "sd", habit && (main || side ? "plus" : "hb"), k === today() && "now", k === yearDay && "sel"].filter(Boolean).join(" "),
+        ariaLabel:date(k).toLocaleDateString("en-AU", {day:"numeric", month:"long"}) + ", " + got.length + " done",
+        onclick:() => { yearDay = k; render(); }}));
+    });
+  }
+  const by = (value, textContent) => el("button", {textContent, ariaPressed:String(yearLayout === value), onclick:() => {
+    yearLayout = value;
+    try { localStorage.setItem("yearLayout", value); } catch {}
+    render();
+  }});
+  const layouts = el("div", {className:"by ylay"}, "Line up by", by("weekday", "Weekday"), by("date", "Day"));
+  $("#year").replaceChildren(nav, layouts,
+    el("div", {className:byDate ? "ygrid bare" : "ygrid"}, ...cells));
+  const got = days.get(yearDay) || [];
+  const mark = {event:"◆ ", reminder:"✓ ", habit:"● "};
+  $("#dayPanel").replaceChildren(el("h2", {textContent:date(yearDay).toLocaleDateString("en-AU", {weekday:"long", day:"numeric", month:"long"})}),
+    ...(got.length ? got.map(x => el("div", {textContent:mark[x.quest] + x.text})) : [el("div", {textContent:"Nothing recorded."})]));
 }
 
 // ---- calendar ----
 let view = "list", picked = today(), month = today().slice(0, 7);
 try { view = localStorage.getItem("view") || "list"; } catch {}
+if (view === "events") view = "list";
 
 // Dates a reminder falls on between two days, including future repeats.
 function occurrences(r, from, to) {
@@ -565,6 +820,14 @@ addEventListener("scroll", () => {
   if (atTop) scrollTo(0, y + page.scrollHeight - height);
   requestAnimationFrame(() => growing = false);
 }, {passive:true});
+function weekHead(k) {
+  const start = date(k); start.setDate(start.getDate() - (start.getDay() + 6) % 7);
+  const end = new Date(start); end.setDate(start.getDate() + 6);
+  const fmt = (d, opts) => d.toLocaleDateString("en-AU", opts);
+  const months = start.getMonth() === end.getMonth() ? fmt(end, {month:"long", year:"numeric"})
+    : fmt(start, start.getFullYear() === end.getFullYear() ? {month:"short"} : {month:"short", year:"numeric"}) + " – " + fmt(end, {month:"short", year:"numeric"});
+  return months + " · " + weekLabel(k).split(",")[0];
+}
 function drawSchedule(all) {
   const offset = n => { const d = date(today()); d.setDate(d.getDate() + n); return iso(d); };
   const end = all.reduce((latest, [,r]) => !r.repeat && r.due > latest ? r.due : latest, offset(daysAhead));
@@ -588,7 +851,7 @@ function drawSchedule(all) {
   }});
   const toToday = el("button", {textContent:"Today", onclick:showToday});
   const out = [el("div", {className:"by"}, toToday, "Group by", by("month", "Month"), by("week", "Week"))];
-  const headOf = k => groupBy === "week" ? weekLabel(k) : fmt(date(k), {month:"long", year:"numeric"});
+  const headOf = k => groupBy === "week" ? weekHead(k) : fmt(date(k), {month:"long", year:"numeric"});
   // Walk every day in range, so a month or week with nothing in it still gets a heading.
   const keys = [offset(-daysBack), end, ...days.keys()].sort();
   const heads = new Map();
@@ -622,7 +885,8 @@ function drawSchedule(all) {
   }
   $("#schedule").replaceChildren(...out);
 }
-document.documentElement.style.setProperty("--tabs", $(".tabs").offsetHeight + "px");
+// Schedule controls sit just under the pinned title and tabs, whatever their height.
+new ResizeObserver(() => document.documentElement.style.setProperty("--pinned", $(".pinned").offsetHeight + "px")).observe($(".pinned"));
 const showToday = () => $("#schedule .agenda.now")?.scrollIntoView({block:"center"});
 function setView(v) {
   view = v;
@@ -630,8 +894,18 @@ function setView(v) {
   render();
   if (v !== "sched") scrollTo(0, 0);
 }
+function drawer(open) {
+  $("#side").classList.toggle("open", open);
+  $("#shade").hidden = !open;
+  $("#nav").ariaExpanded = String(open);
+}
+$("#nav").onclick = () => drawer(true);
+$("#shade").onclick = () => drawer(false);
+addEventListener("keydown", e => { if (e.key === "Escape") drawer(false); });
+$("#side").addEventListener("click", e => { if (e.target.closest("button")) drawer(false); });
 $("#asList").onclick = () => setView("list");
-$("#asEvents").onclick = () => setView("events");
+$("#asYear").onclick = () => setView("year");
+$("#asHabits").onclick = () => setView("habits");
 $("#asCal").onclick = () => setView("cal");
 $("#asSched").onclick = () => { setView("sched"); showToday(); };
 
@@ -746,6 +1020,8 @@ function commit() {
       const id = editing || newId(), old = items.get(id);
       if (!old) draft.log = [["Created", draft.created = Date.now()]];
       items.set(id, draft);
+      setShow(draft.type, true);
+      if (view === "list" && isEvent(draft)) toast("Event saved. See it in Calendar or Schedule.");
       if (!persist()) { if (old) items.set(id, old); else items.delete(id); $("#note").textContent = "Couldn't save. Try removing the photo."; return false; }
     }
   }
@@ -893,7 +1169,7 @@ $("#del").onclick = () => {
 };
 
 // ---- bottom bar, header and menu ----
-const preset = () => view === "cal" ? {due:picked} : view === "events" ? {type:"event"} : {};
+const preset = () => view === "cal" ? {due:picked} : eventsOnly() ? {type:"event"} : {};
 $("#new").onclick = () => openSheet(null, preset());
 const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
 $("#mic").hidden = !Speech;
@@ -919,14 +1195,17 @@ $("#more").onclick = e => { e.stopPropagation(); menu($("#menu").hidden); };
 addEventListener("click", e => { if (!$("#menu").contains(e.target)) menu(false); });
 $("#doneHead").onclick = () => { $("#doneHead").ariaExpanded = String($("#doneHead").ariaExpanded !== "true"); render(); };
 $("#export").onclick = () => {
-  el("a", {href:URL.createObjectURL(new Blob([JSON.stringify([...items])], {type:"application/json"})), download:"reminder-backup-" + today() + ".json"}).click();
+  el("a", {href:URL.createObjectURL(new Blob([JSON.stringify({items:[...items], habits})], {type:"application/json"})), download:"reminder-backup-" + today() + ".json"}).click();
   menu(false);
 };
 $("#import").onchange = async e => {
   try {
-    const data = read(await e.target.files[0].text());
+    const file = JSON.parse(await e.target.files[0].text());
+    const data = read(JSON.stringify(Array.isArray(file) ? file : file.items));   // older backups are a plain list
     if ([...data.values()].some(r => !r.text)) throw 0;
     data.forEach((r, id) => items.set(id, r));
+    for (const h of cleanHabits(file.habits)) habits = [...habits.filter(x => x.id !== h.id), h];
+    saveHabits();
     if (persist()) toast("Backup restored.");
     render();
   } catch { toast("That file isn't a reminder backup."); }
@@ -962,7 +1241,7 @@ async function checkAlerts() {
 
 // Reopening the app on a new day refreshes what counts as "today".
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !draft) render(); });
-addEventListener("storage", e => { if (e.key === KEY) load(); });
+addEventListener("storage", e => { if (e.key === HKEY) { loadHabits(); render(); } if (e.key === KEY) load(); });
 load();
 if (view === "sched") showToday();
 checkAlerts();
